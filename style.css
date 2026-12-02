@@ -1,0 +1,90 @@
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-width: 375px;
+  max-width: 375px;
+}
+
+/* Контейнер внутри активной вкладки */
+.container {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: repeat(12, 1fr);
+  /* auto (header) | 1fr (контент) | auto (footer) */
+  grid-template-rows: auto 1fr auto;
+  height: 100%; /* занимает всю высоту родителя (.tabcontent) */
+}
+
+.header { grid-area: h; }
+.menu  { grid-area: m; }
+
+/* Область с данными — только здесь скролл */
+.content {
+  grid-area: c;
+  padding: 8px;
+  display: flex;
+  /* flex-direction: column; */
+  overflow-y: auto;   /* вертикальный скролл */
+  min-height: 0;      /* обязательно для flex в grid */
+}
+
+.footer {
+  grid-area: f;
+  position: sticky;   /* закрепляем */
+  bottom: 0;          /* приклеиваем к низу */
+  z-index: 10;        /* чтобы был поверх контента */
+  background: #f1f1f1; /* чтобы не просвечивало при прокрутке */
+}
+
+/* Панель вкладок (кнопки) — тоже sticky, но сверху */
+.tab {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  border: 1px solid #ccc;
+  background-color: #f1f1f1;
+  margin-bottom: 10px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1); /* опционально: тень для наглядности */
+}
+
+.tab button {
+  background-color: inherit;
+  border: none;
+  outline: none;
+  cursor: pointer;
+  padding: 14px 16px;
+  transition: 0.3s;
+}
+
+.tab button:hover {
+  background-color: #ddd;
+}
+
+.tab button.active {
+  background-color: #ccc;
+}
+
+/* Вкладки (tabcontent) — сами по себе не скроллятся */
+.tabcontent {
+  display: none;
+  border: 1px solid #ccc;
+  border-top: none;
+  animation: fadeEffect 1s;
+  width: 100%;
+  box-sizing: border-box;
+  /* Важно: НЕ ставь overflow на .tabcontent — сломает sticky */
+}
+
+.tabcontent[style*="display: block"] {
+  display: block;
+}
+
+@keyframes fadeEffect {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

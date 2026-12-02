@@ -1,0 +1,86 @@
+.wrap{
+  position: relative;
+  display: inline-block;
+}
+
+.tooltip{
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 8px);   /* снизу */
+  transform: translateX(-50%) translateY(-4px);
+
+  /* Ограничить ширину поля с подсказкой */
+  max-width: 320px;   /* или любое значение */
+  white-space: normal; /* разрешить переносы */
+  word-break: auto-phrase; /* как ломать длинные слова */
+  overflow: visible; /* чтобы ничего не обрезалось */
+
+  z-index: 9999;            /* поверх содержимого */
+  pointer-events: none;    /* чтобы не мешал hover */
+
+  background: rgba(15,15,15,.95);
+  color: #fff;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+
+  opacity: 0;
+  transition: opacity .15s ease, transform .15s ease;
+}
+
+.wrap:hover .tooltip,
+.wrap:focus-within .tooltip{
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* стрелочка (опционально) */
+.tooltip::before{
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-bottom-color: rgba(15,15,15,.95);
+}
+
+/*  */
+#options.tabcontent {
+  /* display: flex; */
+  flex-direction: column;
+  gap: 16px;
+  padding: 12px;
+}
+
+/* Растягиваем дату на всю ширину */
+#options.tabcontent input[type="date"] {
+  width: 100%;
+  padding: 10px;
+  box-sizing: border-box;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+
+/* Растягиваем wrap на всю ширину, чтобы контент внутри тоже был широким */
+#options.tabcontent .wrap {
+  width: 100%;
+  display: block;
+}
+
+/* Ввод внутри wrap на всю ширину */
+#options.tabcontent .wrap input[type="text"] {
+  width: 100%;
+  padding: 10px;
+  box-sizing: border-box;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+
+/* Подсказки друг под другом */
+#options.tabcontent .wrap .tooltip {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: #d4d4d4;
+}

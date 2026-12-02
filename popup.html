@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="options.css">
+</head>
+<body>
+    <div class="tab">
+        <button class="tablinks default-open-tab" id="list-tab" name="list">Список</button>
+        <button class="tablinks" id="options-tab" name="options">Настройки</button>
+    </div>
+    <!-- Tab content -->
+     <div id="list" class="tabcontent">
+        <div id="container">
+            <div class="header">
+                <div id="selected-items-counter">
+
+                </div>
+                <div id="filename">
+
+                </div>
+            </div>
+            <div id="content-wrapper"></div>
+            <div class="footer">
+                <input type="button" value="Скачать реестр" id="download-register">
+            </div>
+        </div>
+    </div>
+    <div id="options" class="tabcontent">
+            <input
+            type="date"
+            name="regDate"
+            id="regDate">
+
+        <div class="wrap">
+            <input
+                type="text"
+                id="orgName"
+                name="orgName"
+                maxlength="1024"
+                placeholder="Название орагинзации"
+                autocomplete="on">
+            <span class="tooltip" role="tooltip">Полное наименование вашей организации, 1024 символа.</span>
+        </div>
+        <div class="wrap">
+            <input
+                type="text"
+                id="orgCode"
+                name="orgCode"
+                maxlength="10"
+                placeholder="Код организации (10 цифр)"
+                autocomplete="off">
+            <span class="tooltip" role="tooltip">Идентификатор вашей организации, 10 символов. Идентификатор указан на вкладке «Параметры договора» в разделе «Зарплатный проект».</span>
+        </div>
+
+        <div class="wrap">
+        <input
+            type="text"
+            name="regNumber"
+            id="regNumber"
+            minlength="2"
+            maxlength="10"
+            placeholder="Порядковый номер реестра (2 цифры)"
+            autocomplete="off">
+            <span class="tooltip" role="tooltip">Порядковый номер реестра. Должен быть указан для всех групп обслуживания (схем зачисления клиента). Максимальная длина 10 символов.</span>
+        </div>
+
+        <div class="wrap">
+            <input
+            type="text"
+            name="additionalRegNumber"
+            id="additionalRegNumber"
+            min="2"
+            maxlength="10"
+            placeholder="Добавочный номер реестра (2 цифры)"
+            autocomplete="off">
+            <span class="tooltip" role="tooltip">Добавочный номер реестра. Необязательная часть. Максимальная длина от 2 до 10 символов.</span>
+        </div>
+    </div>
+    <script src="popup.js"></script>
+    <script src="options.js"></script>
+</body>
+</html>
