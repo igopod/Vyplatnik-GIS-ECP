@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Выплатник ГИС ЕЦП",
-  "version": "1.0",
+  "version": "1.0.1",
   "description": "Формирование выплатных реестров из реестра выплат ГИС ЕЦП",
     "icons": {
     "16": "icons/icon16.png",
