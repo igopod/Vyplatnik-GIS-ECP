@@ -1,6 +1,17 @@
 let mydata = {};
 let prepdata = {};
-let csvURL = ''
+
+// ---------- Параметры получения ссылки на реестр ----------
+
+// Вкладка портала, с которой работает расширение
+const PORTAL_HOST = 'lk-new.sfr.gov.ru';
+// API портала, отдающий сформированный реестр по uuid файла
+const REGISTRY_LOAD_URL = 'https://lk-new.sfr.gov.ru/da/api/sk/api/store/load?fileGuid=';
+// Ключ datasource в Redux-хранилище портала, где лежит fileCsvUuid
+const REGISTRY_DATASOURCE_KEY = 'regpay-onmsz_pr_onmsz_card_paymentRegister';
+// Как часто опрашиваем стейт страницы и сколько ждём ссылку
+const REGISTRY_POLL_INTERVAL = 500;
+const REGISTRY_WAIT_TIMEOUT = 15000;
 
 // ---------- Кодировка windows-1251 ----------
 
@@ -54,30 +65,123 @@ function normalizeRegDate(date) {
   return s;
 }
 
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message.action === 'downloadCreated') {
-    csvURL = message.url;
-    console.log(`Получен URL: ${csvURL}`);
-    sendResponse({ ok: true });
-  }
-  return true; // Важно: вернуть true, чтобы сообщение было обработано
-});
+// ---------- fileCsvUuid из Redux-хранилища страницы ----------
 
-function waitForUrl(timeout = 15000) {
-  return new Promise((resolve, reject) => {
-    let poll = null; // объявляем ДО таймера, иначе clearInterval(poll) упадёт в TDZ
-    const timer = setTimeout(() => {
-      if (poll) clearInterval(poll);
-      reject(new Error('Ссылка на реестр не получена вовремя'));
-    }, timeout);
-    poll = setInterval(() => {
-      if (csvURL) {
-        clearInterval(poll);
-        clearTimeout(timer);
-        resolve(csvURL);
+// ВАЖНО: функция выполняется в MAIN-мире страницы (world: 'MAIN').
+// Только там доступны React-fiber и Redux-store портала: в изолированном мире
+// расширения у DOM-узлов свои обёртки и __reactFiber$ не виден.
+// Функция должна быть самодостаточной — она сериализуется и уходит в executeScript.
+function readFileCsvUuidFromStore(datasourceKey) {
+  const CACHE_KEY = '__gisecpReduxStores__';
+  const RESCAN_INTERVAL = 5000;
+
+  const cache = window[CACHE_KEY] || (window[CACHE_KEY] = { stores: [], scannedAt: 0 });
+
+  const pickUuid = () => {
+    for (const store of cache.stores) {
+      try {
+        const uuid = store.getState()?.models?.datasource?.[datasourceKey]?.[0]?.fileCsvUuid;
+        if (uuid !== undefined && uuid !== null && uuid !== '') return uuid;
+      } catch (err) {
+        // стор мог быть пересоздан при навигации — просто пропускаем его
       }
-    }, 200);
-  });
+    }
+    return null;
+  };
+
+  // Быстрый путь: store уже найден ранее (кэш живёт в window страницы),
+  // поэтому повторные опросы не перебирают весь DOM.
+  const cachedUuid = pickUuid();
+  if (cachedUuid) return cachedUuid;
+
+  const needScan = !cache.stores.length || Date.now() - cache.scannedAt > RESCAN_INTERVAL;
+  if (!needScan) return null;
+
+  // Полный обход React-дерева: ищем store в props и в контекстах fiber-узлов
+  const found = new Set();
+
+  for (const el of document.querySelectorAll('*')) {
+    const fiberKey = Object.keys(el).find(k => k.startsWith('__reactFiber$'));
+
+    if (!fiberKey) continue;
+
+    let fiber = el[fiberKey];
+
+    while (fiber) {
+      const props = fiber.memoizedProps;
+
+      if (props?.store?.getState) {
+        found.add(props.store);
+      }
+
+      let context = fiber.dependencies?.firstContext;
+
+      while (context) {
+        const value = context.memoizedValue;
+
+        if (value?.store?.getState) {
+          found.add(value.store);
+        }
+
+        context = context.next;
+      }
+
+      fiber = fiber.return;
+    }
+  }
+
+  cache.stores = [...found];
+  cache.scannedAt = Date.now();
+
+  if (!cache.stores.length) {
+    console.warn('Redux Store не найден');
+    return null;
+  }
+
+  return pickUuid();
+}
+
+// Возвращает fileCsvUuid из стейта вкладки (или null, если его ещё нет)
+async function readFileCsvUuid(tabId) {
+  try {
+    const [injection] = await chrome.scripting.executeScript({
+      target: { tabId },
+      world: 'MAIN',
+      func: readFileCsvUuidFromStore,
+      args: [REGISTRY_DATASOURCE_KEY]
+    });
+
+    return injection?.result || null;
+  } catch (err) {
+    console.warn('Не удалось прочитать fileCsvUuid со страницы:', err);
+    return null;
+  }
+}
+
+function buildRegistryUrl(fileUuid) {
+  return REGISTRY_LOAD_URL + encodeURIComponent(fileUuid);
+}
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+// Ждём появления fileCsvUuid в стейте страницы (портал формирует файл не сразу)
+async function waitForRegistryUuid(tabId, timeout = REGISTRY_WAIT_TIMEOUT) {
+  const deadline = Date.now() + timeout;
+
+  do {
+    const fileUuid = await readFileCsvUuid(tabId);
+
+    if (fileUuid) {
+      console.log('fileCsvUuid:', fileUuid);
+      return fileUuid;
+    }
+
+    await sleep(REGISTRY_POLL_INTERVAL);
+  } while (Date.now() < deadline);
+
+  throw new Error('Ссылка на реестр не получена вовремя');
 }
 
 async function loadCsvFromUrl(url) {
@@ -114,26 +218,35 @@ function collectFileURL() {
 // ---------- Автозапуск при открытии popup ----------
 
 async function loadRegistry() {
-  csvURL = '';
-
   try {
     const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
     const tab = tabs[0];
 
-    if (!tab || !tab.url || !tab.url.includes('lk-new.sfr.gov.ru')) {
+    if (!tab || !tab.url || !tab.url.includes(PORTAL_HOST)) {
       alert('Откройте вкладку с lk-new.sfr.gov.ru и повторите');
       return;
     }
 
-    // ждём подтверждения от background, прежде чем жать кнопку на странице
-    await chrome.runtime.sendMessage({ action: 'block' });
+    // Ссылку берём только из Redux-стейта страницы: fileCsvUuid лежит
+    // в models.datasource.<ключ реестра>[0].
+    let fileUuid = await readFileCsvUuid(tab.id);
 
-    await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      func: collectFileURL
-    });
+    if (fileUuid) {
+      console.log('fileCsvUuid найден в стейте страницы:', fileUuid);
+    } else {
+      // Реестр ещё не сформирован — просим портал сформировать его
+      // и ждём, пока fileCsvUuid появится в стейте.
+      await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        func: collectFileURL
+      });
 
-    const url = await waitForUrl();
+      fileUuid = await waitForRegistryUuid(tab.id);
+    }
+
+    const url = buildRegistryUrl(fileUuid);
+    console.log('Ссылка на реестр:', url);
+
     const csv = await loadCsvFromUrl(url);
     const data = processCSV(csv);
     mydata = data;
