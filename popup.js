@@ -54,13 +54,13 @@ function encodeWindows1251(str) {
   return new Uint8Array(bytes);
 }
 
-// Приводит дату к формату 31122026 (ДДММГГГГ).
+// Приводит дату к формату 20261231 (ГГГГММДД).
 function normalizeRegDate(date) {
   if (!date) return date;
   const s = String(date).replaceAll('-', '');
   // 20261231 -> 31122026
   if (/^\d{8}$/.test(s)) {
-    return s.slice(6, 8) + s.slice(4, 6) + s.slice(0, 4);
+    return s;
   }
   return s;
 }
