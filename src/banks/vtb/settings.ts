@@ -4,6 +4,18 @@ import type { BankSettings } from '@/shared/types'
 /** Настройки банка ВТБ (редактируются на странице options). */
 export const vtbSettingsSchema: BankSettingField[] = [
   {
+    key: 'orgCode',
+    label: 'Код организации',
+    type: 'text',
+    inputMode: 'numeric',
+    description:
+      'Идентификатор вашей организации, 10 цифр. Указан на вкладке «Параметры договора» в разделе «Зарплатный проект».',
+    placeholder: '10 цифр',
+    maxLength: 10,
+    required: true,
+    defaultValue: '',
+  },
+  {
     key: 'defaultIncomeCode',
     label: 'Код вида дохода по умолчанию',
     type: 'select',
@@ -30,6 +42,7 @@ export const vtbSettingsSchema: BankSettingField[] = [
 ]
 
 export const vtbDefaultSettings: BankSettings = {
+  orgCode: '',
   defaultIncomeCode: '2',
   accountType: 'Счет',
 }

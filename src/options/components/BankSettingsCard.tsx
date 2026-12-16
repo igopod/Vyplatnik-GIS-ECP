@@ -99,10 +99,18 @@ export function BankSettingsCard({ bank, settings, onChange }: BankSettingsCardP
               <Input
                 id={id}
                 type={field.type === 'number' ? 'number' : 'text'}
+                inputMode={field.inputMode}
                 maxLength={field.maxLength}
                 placeholder={field.placeholder}
                 value={value}
-                onChange={(event) => onChange(bank, field.key, event.target.value)}
+                onChange={(event) => {
+                  let next = event.target.value
+                  if (field.inputMode === 'numeric') {
+                    next = next.replace(/[^0-9]/g, '')
+                    if (field.maxLength) next = next.slice(0, field.maxLength)
+                  }
+                  onChange(bank, field.key, next)
+                }}
                 className="sm:max-w-[320px]"
               />
             </div>

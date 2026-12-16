@@ -19,6 +19,8 @@ export interface BankSettingField {
   key: string
   label: string
   type: BankSettingFieldType
+  /** Подсказка браузеру о раскладке клавиатуры; 'numeric' дополнительно фильтрует ввод по цифрам. */
+  inputMode?: 'numeric' | 'text'
   description?: string
   placeholder?: string
   maxLength?: number

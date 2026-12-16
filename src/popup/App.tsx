@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { Download, Loader2, RefreshCw, Settings } from 'lucide-react'
 
 import { buildBankContext } from '@/banks/prepare'
-import { banks } from '@/banks/registry'
+import { banks, isBankSettingsComplete } from '@/banks/registry'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { BankSelect } from './components/BankSelect'
@@ -37,7 +37,8 @@ export function App() {
     return bank.buildFileName(buildBankContext(general, regDate, bankSettings))
   }, [status, bank, general, regDate, bankSettings])
 
-  const settingsIncomplete = !general.orgName || !general.orgCode || !general.regNumber
+  const settingsIncomplete =
+    !general.orgName || !general.regNumber || !isBankSettingsComplete(bank, bankSettings)
 
   const handleOpenOptions = () => {
     void chrome.runtime.openOptionsPage()
@@ -112,7 +113,7 @@ export function App() {
               {settingsIncomplete && (
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-muted-foreground">
-                    Не заполнены общие настройки организации.
+                    Не заполнены обязательные настройки.
                   </span>
                   <Button variant="outline" size="xs" onClick={handleOpenOptions}>
                     Открыть

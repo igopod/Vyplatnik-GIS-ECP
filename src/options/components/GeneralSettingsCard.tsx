@@ -19,8 +19,6 @@ interface GeneralSettingsCardProps {
 
 const FIELD_HINTS: Record<keyof GeneralSettings, string> = {
   orgName: 'Полное наименование вашей организации, до 1024 символов.',
-  orgCode:
-    'Идентификатор вашей организации, 10 цифр. Указан на вкладке «Параметры договора» в разделе «Зарплатный проект».',
   regNumber:
     'Порядковый номер реестра. Должен быть указан для всех групп обслуживания (схем зачисления клиента). До 10 символов.',
   additionalRegNumber:
@@ -54,22 +52,6 @@ export function GeneralSettingsCard({
             placeholder="Полное наименование организации"
             value={settings.orgName}
             onChange={(event) => onFieldChange('orgName', event.target.value)}
-          />
-        </div>
-
-        <div className="grid gap-1.5">
-          <div className="flex items-center gap-1.5">
-            <Label htmlFor="orgCode">Код организации</Label>
-            <FieldHint text={FIELD_HINTS.orgCode} />
-          </div>
-          <Input
-            id="orgCode"
-            name="orgCode"
-            inputMode="numeric"
-            maxLength={10}
-            placeholder="10 цифр"
-            value={settings.orgCode}
-            onChange={(event) => onFieldChange('orgCode', event.target.value)}
           />
         </div>
 

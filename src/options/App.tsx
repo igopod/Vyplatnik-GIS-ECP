@@ -67,9 +67,7 @@ export function App() {
   }, [])
 
   const handleGeneralChange = (field: keyof GeneralSettings, value: string) => {
-    const nextValue =
-      field === 'orgCode' ? value.replace(/[^0-9]/g, '').slice(0, 10) : value
-    const next: GeneralSettings = { ...general, [field]: nextValue }
+    const next: GeneralSettings = { ...general, [field]: value }
     setGeneral(next)
     void saveGeneralSettings(next)
   }

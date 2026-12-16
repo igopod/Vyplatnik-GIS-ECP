@@ -16,3 +16,13 @@ export async function loadBankSettings(bank: BankModule): Promise<BankSettings> 
   const stored = await getBankSettings(bank.id)
   return { ...bank.defaultSettings, ...stored }
 }
+
+/** Проверяет, что все обязательные поля настроек банка заполнены. */
+export function isBankSettingsComplete(bank: BankModule, settings: BankSettings): boolean {
+  return bank.settings
+    .filter((field) => field.required)
+    .every((field) => {
+      const value = settings[field.key] ?? field.defaultValue
+      return typeof value === 'boolean' || (typeof value === 'string' && value.trim() !== '')
+    })
+}
