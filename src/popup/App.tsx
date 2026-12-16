@@ -156,6 +156,7 @@ export function App() {
                     onIncomeCodeChange={(code) =>
                       changeIncomeCode(row.prepared.stringNumber, code)
                     }
+                    showIncomeCode={bank.usesIncomeCode !== false}
                   />
                 ))}
               </div>

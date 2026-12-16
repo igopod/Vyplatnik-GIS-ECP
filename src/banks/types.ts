@@ -59,4 +59,6 @@ export interface BankModule {
   ): PreparedEntry
   /** Необязательная полная сборка файла (если стандартного формата недостаточно). */
   buildRegistryFile?(rows: RegistryRow[], ctx: BankContext): GeneratedRegistryFile
+  /** Нужен ли реестру селектор «Код вида дохода» в списке записей (по умолчанию true). */
+  usesIncomeCode?: boolean
 }

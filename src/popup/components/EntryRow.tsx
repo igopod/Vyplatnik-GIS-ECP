@@ -15,6 +15,7 @@ interface EntryRowProps {
   checked: boolean
   onCheckedChange: (checked: boolean) => void
   onIncomeCodeChange: (incomeCode: string) => void
+  showIncomeCode: boolean
 }
 
 export function EntryRow({
@@ -22,6 +23,7 @@ export function EntryRow({
   checked,
   onCheckedChange,
   onIncomeCodeChange,
+  showIncomeCode,
 }: EntryRowProps) {
   const { prepared } = row
 
@@ -58,24 +60,28 @@ export function EntryRow({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] text-muted-foreground">Код вида дохода</span>
-          <Select
-            value={prepared.incomeCode}
-            onValueChange={(value) => {
-              if (typeof value === 'string') onIncomeCodeChange(value)
-            }}
-          >
-            <SelectTrigger size="sm" className="w-14" aria-label="Код вида дохода">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {INCOME_CODES.map((option) => (
-                <SelectItem key={option.value} value={option.value} title={option.title}>
-                  {option.value}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {showIncomeCode && (
+            <>
+              <span className="text-[11px] text-muted-foreground">Код вида дохода</span>
+              <Select
+                value={prepared.incomeCode}
+                onValueChange={(value) => {
+                  if (typeof value === 'string') onIncomeCodeChange(value)
+                }}
+              >
+                <SelectTrigger size="sm" className="w-14" aria-label="Код вида дохода">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {INCOME_CODES.map((option) => (
+                    <SelectItem key={option.value} value={option.value} title={option.title}>
+                      {option.value}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </>
+          )}
           <span className="ml-auto text-[11px] text-muted-foreground">
             Код события: {prepared.eventType}
           </span>

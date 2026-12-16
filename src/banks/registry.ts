@@ -2,9 +2,10 @@ import type { BankModule } from './types'
 import type { BankSettings } from '@/shared/types'
 import { getBankSettings } from '@/shared/storage'
 import { vtbBank } from './vtb'
+import { sberBank } from './sber'
 
 /** Список поддерживаемых банков. */
-export const banks: BankModule[] = [vtbBank]
+export const banks: BankModule[] = [vtbBank, sberBank]
 
 /** Возвращает модуль банка по id (или первый доступный). */
 export function getBankById(id: string | undefined): BankModule {
