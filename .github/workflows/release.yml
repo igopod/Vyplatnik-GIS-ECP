@@ -1,0 +1,86 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Версия релиза без префикса v (например, 2.0.1)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Resolve version
+        id: version
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            VERSION="${INPUT_VERSION#v}"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          if [ -z "$VERSION" ]; then
+            echo "Version is empty" >&2
+            exit 1
+          fi
+          echo "v=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Resolved version: $VERSION"
+
+      - name: Verify version sync
+        env:
+          VERSION: ${{ steps.version.outputs.v }}
+        run: |
+          node - <<'EOF'
+          const fs = require('node:fs')
+          const version = process.env.VERSION
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8')).version
+          const manifestSrc = fs.readFileSync('manifest.config.ts', 'utf8')
+          const match = manifestSrc.match(/version:\s*'([^']+)'/)
+          const manifest = match ? match[1] : null
+
+          if (version !== pkg || version !== manifest) {
+            console.error('Version mismatch:')
+            console.error(`  release tag / input: ${version}`)
+            console.error(`  package.json:        ${pkg}`)
+            console.error(`  manifest.config.ts:  ${manifest}`)
+            process.exit(1)
+          }
+          console.log(`Versions are in sync: ${version}`)
+          EOF
+
+      - name: Build extension
+        run: npm run build
+
+      - name: Pack extension
+        run: |
+          cd dist
+          zip -r "../vyplatnik-${{ steps.version.outputs.v }}.zip" .
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.v }}
+          files: vyplatnik-*.zip
+          generate_release_notes: true
