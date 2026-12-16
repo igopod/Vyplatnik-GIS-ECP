@@ -150,14 +150,18 @@ async function waitForRegistryUuid(
   throw new Error('Ссылка на реестр не получена вовремя')
 }
 
-/** Скачивает CSV реестра по ссылке и декодирует из windows-1251. */
-export async function loadCsvFromUrl(url: string): Promise<string> {
-  const response = await fetch(url, { credentials: 'include' })
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`)
-  }
-  const buffer = await response.arrayBuffer()
-  return new TextDecoder('windows-1251').decode(buffer)
+// ВАЖНО: функция выполняется в MAIN-мире страницы портала (world: 'MAIN').
+// fetch идёт из origin страницы (lk-new.sfr.gov.ru), поэтому уходит с сессионными
+// cookie портала: запрос same-origin и не упирается в редирект на ЕСИА и CORS.
+// Функция должна быть самодостаточной — она сериализуется и уходит в executeScript.
+export function fetchCsvInPage(url: string): Promise<string> {
+  return fetch(url, { credentials: 'include' }).then(async (response) => {
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`)
+    }
+    const buffer = await response.arrayBuffer()
+    return new TextDecoder('windows-1251').decode(buffer)
+  })
 }
 
 // Функция выполняется в ISOLATED-мире расширения на странице портала.
@@ -203,6 +207,20 @@ export async function loadPortalRegistry(): Promise<RawEntry[]> {
   }
 
   const url = buildRegistryUrl(fileUuid)
-  const csv = await loadCsvFromUrl(url)
+
+  // Качаем CSV из контекста страницы портала (world: MAIN), а не из попапа:
+  // так запрос уходит с сессионными cookie портала и не редиректит на ЕСИА.
+  const [csvInjection] = await chrome.scripting.executeScript({
+    target: { tabId },
+    world: 'MAIN',
+    func: fetchCsvInPage,
+    args: [url],
+  })
+
+  const csv = csvInjection?.result
+  if (typeof csv !== 'string' || csv.length === 0) {
+    throw new Error('Не удалось получить содержимое CSV')
+  }
+
   return parseCsv(csv)
 }
