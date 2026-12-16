@@ -3,7 +3,7 @@ import { defineManifest } from '@crxjs/vite-plugin'
 export default defineManifest({
   manifest_version: 3,
   name: 'Выплатник ГИС ЕЦП',
-  version: '2.0.2',
+  version: '2.1.0',
   description: 'Формирование выплатных реестров из реестра выплат ГИС ЕЦП',
   icons: {
     16: 'icons/icon16.png',
