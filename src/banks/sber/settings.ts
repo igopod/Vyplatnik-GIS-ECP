@@ -78,6 +78,18 @@ export const sberSettingsSchema: BankSettingField[] = [
     defaultValue: '',
   },
   {
+    key: 'regNumber',
+    label: 'Номер реестра',
+    type: 'text',
+    inputMode: 'numeric',
+    description:
+      'Номер электронного реестра: NNN в имени файла (дополняется нулями слева) и атрибут «НомерРеестра». До 3 цифр.',
+    placeholder: '3 цифры',
+    maxLength: 3,
+    required: true,
+    defaultValue: '1',
+  },
+  {
     key: 'currencyCode',
     label: 'Код валюты',
     type: 'text',
@@ -108,6 +120,7 @@ export const sberDefaultSettings: BankSettings = {
   bik: '',
   branchCode: '',
   subBranchCode: '',
+  regNumber: '1',
   currencyCode: '810',
   creditType: SBER_DEFAULT_CREDIT_TYPE,
 }

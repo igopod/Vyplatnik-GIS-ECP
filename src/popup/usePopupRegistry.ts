@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { BankSettings, GeneralSettings, RegistryRow } from '@/shared/types'
 import { buildRegistryFile } from '@/banks/build'
 import {
@@ -13,6 +13,7 @@ import { resolveBankName } from '@/shared/bic'
 import { downloadTextFile } from '@/shared/download'
 import { refreshBikDirectoryInBackground } from '@/shared/messaging'
 import { loadPortalRegistry } from '@/shared/portal'
+import { nextRegistryNumber } from '@/shared/registryNumber'
 import {
   EMPTY_GENERAL_SETTINGS,
   getBikDirectory,
@@ -21,6 +22,7 @@ import {
   getSelectedBankId,
   migrateLegacySettings,
   saveSelectedBankId,
+  updateBankSettings,
 } from '@/shared/storage'
 import { hasBikEntries, toErrorMessage } from '@/shared/utils'
 
@@ -44,6 +46,7 @@ export function usePopupRegistry() {
   const [bikRefreshing, setBikRefreshing] = useState(false)
   const [bikError, setBikError] = useState<string | null>(null)
   const [downloadError, setDownloadError] = useState<string | null>(null)
+  const downloadingRef = useRef(false)
 
   const bank = useMemo(() => getBankById(bankId), [bankId])
 
@@ -162,7 +165,9 @@ export function usePopupRegistry() {
     [rows, selected],
   )
 
-  const download = useCallback(() => {
+  const download = useCallback(async () => {
+    if (downloadingRef.current) return
+    downloadingRef.current = true
     setDownloadError(null)
     try {
       const selectedRows = selectRegistryRows(rows, selected)
@@ -170,8 +175,19 @@ export function usePopupRegistry() {
       const ctx = buildBankContext(general, regDate, bankSettings)
       const file = buildRegistryFile(bank, selectedRows, ctx)
       downloadTextFile(file.filename, file.content)
+      // Порядковый номер реестра увеличивается для следующего файла.
+      // У каждого банка свой счётчик (bankSettings[bankId].regNumber);
+      // добавочный номер ВТБ не меняется.
+      const nextRegNumber = nextRegistryNumber(
+        typeof bankSettings.regNumber === 'string' ? bankSettings.regNumber : undefined,
+      )
+      if (nextRegNumber === null) return
+      setBankSettings((prev) => ({ ...prev, regNumber: nextRegNumber }))
+      await updateBankSettings(bank.id, { regNumber: nextRegNumber })
     } catch (err) {
       setDownloadError(toErrorMessage(err))
+    } finally {
+      downloadingRef.current = false
     }
   }, [rows, selected, general, regDate, bankSettings, bank])
 

@@ -13,8 +13,6 @@ const LEGACY_GENERAL_KEYS = ['orgName', 'orgCode', 'regNumber', 'additionalRegNu
 
 export const EMPTY_GENERAL_SETTINGS: GeneralSettings = {
   orgName: '',
-  regNumber: '',
-  additionalRegNumber: '',
 }
 
 export function bankSettingsStorageKey(bankId: string): string {
@@ -101,53 +99,60 @@ export async function saveRegDate(date: string): Promise<void> {
 /**
  * Миграция настроек прошлых версий.
  *
- * - Плоские ключи 1.x (orgName, orgCode, regNumber, additionalRegNumber):
- *   orgName/regNumber/additionalRegNumber -> generalSettings,
- *   orgCode -> настройки банка ВТБ.
- * - v2.0.0: orgCode лежал в generalSettings — переносим его в настройки ВТБ
- *   и убираем из общих настроек.
+ * - Плоские ключи 1.x (orgName, orgCode, regNumber, additionalRegNumber) и
+ *   общие настройки 2.x:
+ *   orgName -> generalSettings;
+ *   orgCode, regNumber, additionalRegNumber -> настройки банка ВТБ;
+ *   regNumber -> также в настройки Сбербанка (раньше он был общим).
  *
- * Старые плоские ключи после миграции удаляются.
+ * Старые плоские ключи и лишние поля общих настроек после миграции удаляются.
  */
 export async function migrateLegacySettings(): Promise<void> {
   const storedGeneral =
     (await storageGetValue<Record<string, unknown>>(STORAGE_KEYS.generalSettings)) ?? {}
   const legacy = await chrome.storage.local.get([...LEGACY_GENERAL_KEYS])
 
-  const storedOrgCode = typeof storedGeneral.orgCode === 'string' ? storedGeneral.orgCode : ''
-  const legacyOrgCode = typeof legacy.orgCode === 'string' ? legacy.orgCode : ''
-  const orgCode = storedOrgCode || legacyOrgCode
+  const pickString = (key: string): string => {
+    const storedValue = storedGeneral[key]
+    if (typeof storedValue === 'string' && storedValue !== '') return storedValue
+    const legacyValue = legacy[key]
+    return typeof legacyValue === 'string' ? legacyValue : ''
+  }
 
-  // orgCode — это настройка банка ВТБ, а не общая. Переносим, если в банке ещё пусто.
-  if (orgCode) {
+  const orgCode = pickString('orgCode')
+  const regNumber = pickString('regNumber')
+  const additionalRegNumber = pickString('additionalRegNumber')
+
+  // Реквизиты реестра ВТБ переносим в настройки банка, если там ещё пусто.
+  const vtbPatch: BankSettings = {}
+  if (orgCode) vtbPatch.orgCode = orgCode
+  if (regNumber) vtbPatch.regNumber = regNumber
+  if (additionalRegNumber) vtbPatch.additionalRegNumber = additionalRegNumber
+  if (Object.keys(vtbPatch).length > 0) {
     const vtbSettings = await getBankSettings('vtb')
-    if (typeof vtbSettings.orgCode !== 'string' || vtbSettings.orgCode === '') {
-      await saveBankSettings('vtb', { ...vtbSettings, orgCode })
+    const next: BankSettings = { ...vtbSettings }
+    for (const [key, value] of Object.entries(vtbPatch)) {
+      const current = vtbSettings[key]
+      if (typeof current !== 'string' || current === '') {
+        next[key] = value
+      }
+    }
+    await saveBankSettings('vtb', next)
+  }
+
+  // Номер реестра Сбербанка раньше брался из общих настроек — сохраняем его.
+  if (regNumber) {
+    const sberSettings = await getBankSettings('sber')
+    if (typeof sberSettings.regNumber !== 'string' || sberSettings.regNumber === '') {
+      await saveBankSettings('sber', { ...sberSettings, regNumber })
     }
   }
 
-  const hasGeneral = Object.keys(storedGeneral).length > 0
-  if (!hasGeneral) {
-    // v1.x: общих настроек ещё нет — собираем из плоских ключей.
-    const migrated: GeneralSettings = {
-      orgName: typeof legacy.orgName === 'string' ? legacy.orgName : '',
-      regNumber: typeof legacy.regNumber === 'string' ? legacy.regNumber : '',
-      additionalRegNumber:
-        typeof legacy.additionalRegNumber === 'string' ? legacy.additionalRegNumber : '',
-    }
-    if (migrated.orgName || migrated.regNumber || migrated.additionalRegNumber) {
-      await saveGeneralSettings(migrated)
-    }
-  } else if (storedOrgCode) {
-    // v2.0.0: убираем orgCode из общих настроек.
-    const { orgCode: _removed, ...rest } = storedGeneral
-    void _removed
-    await saveGeneralSettings({
-      orgName: typeof rest.orgName === 'string' ? rest.orgName : '',
-      regNumber: typeof rest.regNumber === 'string' ? rest.regNumber : '',
-      additionalRegNumber:
-        typeof rest.additionalRegNumber === 'string' ? rest.additionalRegNumber : '',
-    })
+  const storedOrgName = typeof storedGeneral.orgName === 'string' ? storedGeneral.orgName : ''
+  const legacyOrgName = typeof legacy.orgName === 'string' ? legacy.orgName : ''
+  const hasStaleGeneralKeys = Object.keys(storedGeneral).some((key) => key !== 'orgName')
+  if (hasStaleGeneralKeys || (!storedOrgName && legacyOrgName)) {
+    await saveGeneralSettings({ orgName: storedOrgName || legacyOrgName })
   }
 
   await chrome.storage.local.remove([...LEGACY_GENERAL_KEYS])

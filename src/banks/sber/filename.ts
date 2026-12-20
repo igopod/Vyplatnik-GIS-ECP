@@ -12,6 +12,6 @@ function str(value: string | boolean | undefined): string {
  */
 export function buildFileName(ctx: BankContext): string {
   const branch = str(ctx.bank.branchCode)
-  const nnn = str(ctx.general.regNumber).padStart(3, '0')
+  const nnn = str(ctx.bank.regNumber).padStart(3, '0')
   return `${branch}${nnn}z.xml`
 }

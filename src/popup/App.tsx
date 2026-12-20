@@ -39,7 +39,7 @@ export function App() {
   }, [status, bank, general, regDate, bankSettings])
 
   const settingsIncomplete =
-    !general.orgName || !general.regNumber || !isBankSettingsComplete(bank, bankSettings)
+    !general.orgName || !isBankSettingsComplete(bank, bankSettings)
 
   const handleOpenOptions = () => {
     void chrome.runtime.openOptionsPage()
@@ -170,7 +170,7 @@ export function App() {
 
           <footer className="flex flex-col gap-1 border-t p-3">
             {downloadError && <p className="text-[11px] text-destructive">{downloadError}</p>}
-            <Button className="w-full" disabled={selectedCount === 0} onClick={download}>
+            <Button className="w-full" disabled={selectedCount === 0} onClick={() => void download()}>
               <Download /> Скачать реестр ({selectedCount})
             </Button>
           </footer>

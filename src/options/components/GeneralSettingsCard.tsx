@@ -19,10 +19,6 @@ interface GeneralSettingsCardProps {
 
 const FIELD_HINTS: Record<keyof GeneralSettings, string> = {
   orgName: 'Полное наименование вашей организации, до 1024 символов.',
-  regNumber:
-    'Порядковый номер реестра. Должен быть указан для всех групп обслуживания (схем зачисления клиента). До 10 символов.',
-  additionalRegNumber:
-    'Добавочный номер реестра. Необязательная часть. От 2 до 10 символов.',
 }
 
 export function GeneralSettingsCard({
@@ -53,38 +49,6 @@ export function GeneralSettingsCard({
             value={settings.orgName}
             onChange={(event) => onFieldChange('orgName', event.target.value)}
           />
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="grid gap-1.5">
-            <div className="flex items-center gap-1.5">
-              <Label htmlFor="regNumber">Номер реестра</Label>
-              <FieldHint text={FIELD_HINTS.regNumber} />
-            </div>
-            <Input
-              id="regNumber"
-              name="regNumber"
-              maxLength={10}
-              placeholder="2 цифры"
-              value={settings.regNumber}
-              onChange={(event) => onFieldChange('regNumber', event.target.value)}
-            />
-          </div>
-
-          <div className="grid gap-1.5">
-            <div className="flex items-center gap-1.5">
-              <Label htmlFor="additionalRegNumber">Добавочный номер</Label>
-              <FieldHint text={FIELD_HINTS.additionalRegNumber} />
-            </div>
-            <Input
-              id="additionalRegNumber"
-              name="additionalRegNumber"
-              maxLength={10}
-              placeholder="2 цифры"
-              value={settings.additionalRegNumber}
-              onChange={(event) => onFieldChange('additionalRegNumber', event.target.value)}
-            />
-          </div>
         </div>
 
         <div className="grid gap-1.5 sm:max-w-[240px]">

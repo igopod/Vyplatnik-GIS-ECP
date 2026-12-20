@@ -16,6 +16,26 @@ export const vtbSettingsSchema: BankSettingField[] = [
     defaultValue: '',
   },
   {
+    key: 'regNumber',
+    label: 'Номер реестра',
+    type: 'text',
+    description:
+      'Порядковый номер реестра. Должен быть указан для всех групп обслуживания (схем зачисления клиента). До 10 символов.',
+    placeholder: '2 цифры',
+    maxLength: 10,
+    required: true,
+    defaultValue: '01',
+  },
+  {
+    key: 'additionalRegNumber',
+    label: 'Добавочный номер',
+    type: 'text',
+    description: 'Добавочный номер реестра. Необязательная часть. От 2 до 10 символов.',
+    placeholder: '2 цифры',
+    maxLength: 10,
+    defaultValue: '01',
+  },
+  {
     key: 'defaultIncomeCode',
     label: 'Код вида дохода по умолчанию',
     type: 'select',
@@ -43,6 +63,8 @@ export const vtbSettingsSchema: BankSettingField[] = [
 
 export const vtbDefaultSettings: BankSettings = {
   orgCode: '',
+  regNumber: '01',
+  additionalRegNumber: '01',
   defaultIncomeCode: '2',
   accountType: 'Счет',
 }

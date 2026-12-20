@@ -4,8 +4,8 @@ import { normalizeRegDate } from '@/shared/date'
 
 /** START-строка реестра ВТБ. */
 export function buildStartString(ctx: BankContext): string {
-  const { regNumber, orgName } = ctx.general
-  return `START;${normalizeRegDate(ctx.regDate)};${regNumber};CREDIT;${orgName}`
+  const regNumber = typeof ctx.bank.regNumber === 'string' ? ctx.bank.regNumber : ''
+  return `START;${normalizeRegDate(ctx.regDate)};${regNumber};CREDIT;${ctx.general.orgName}`
 }
 
 /** Строка записи реестра ВТБ. */

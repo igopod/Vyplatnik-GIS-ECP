@@ -32,7 +32,8 @@ function str(value: string | boolean | undefined): string {
 
 /** Пролог XML-реестра Сбербанка: объявление и открывающий тег `<СчетаПК>`. */
 function buildPrologue(ctx: BankContext): string {
-  const { orgName, regNumber } = ctx.general
+  const orgName = ctx.general.orgName
+  const regNumber = str(ctx.bank.regNumber)
   const contractNumber = str(ctx.bank.contractNumber)
   const contractDate = str(ctx.bank.contractDate)
   const inn = str(ctx.bank.inn)

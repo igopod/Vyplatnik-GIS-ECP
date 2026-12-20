@@ -53,8 +53,6 @@ export interface BikDirectory {
 /** Общие настройки (общие для всех банков). */
 export interface GeneralSettings {
   orgName: string
-  regNumber: string
-  additionalRegNumber: string
 }
 
 /** Значения настроек конкретного банка. */
