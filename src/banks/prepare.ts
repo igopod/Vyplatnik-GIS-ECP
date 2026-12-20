@@ -24,6 +24,7 @@ export function defaultMapEntry(
     accountType: 'Счет',
     accountNumber: raw.accountNumber ?? '',
     incomeCode: '2',
+    creditType: '',
     summ: raw.summ ?? '',
     eventType: raw.eventTypeCode ?? '',
   }

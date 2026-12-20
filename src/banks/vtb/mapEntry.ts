@@ -23,6 +23,7 @@ export function mapVtbEntry(
     accountType,
     accountNumber: raw.accountNumber ?? '',
     incomeCode,
+    creditType: '',
     summ: raw.summ ?? '',
     eventType: raw.eventTypeCode ?? '',
   }

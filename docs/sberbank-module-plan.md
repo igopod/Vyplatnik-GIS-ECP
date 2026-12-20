@@ -26,17 +26,23 @@ usesIncomeCode?: boolean
 ## Files
 
 Новые:
+- `src/banks/sber/creditTypes.ts` — `SBER_CREDIT_TYPES` (код + наименование),
+  `SBER_DEFAULT_CREDIT_TYPE` (`'24'`), `isSberCreditType`, `resolveSberCreditType`.
 - `src/banks/sber/settings.ts` — `sberSettingsSchema`, `sberDefaultSettings`.
 - `src/banks/sber/filename.ts` — `buildFileName`.
-- `src/banks/sber/format.ts` — `buildStartString`, `buildEntryString`, `buildEndString`, `escapeXml`, `normalizeDecimal`.
+- `src/banks/sber/format.ts` — `buildStartString`, `buildEntryString`, `buildEndString`, `buildSberRegistryFile`, `escapeXml`, `normalizeDecimal`.
 - `src/banks/sber/mapEntry.ts` — `mapSberEntry`.
 - `src/banks/sber/index.ts` — `sberBank: BankModule`.
 
 Изменённые:
-- `src/banks/types.ts` — `usesIncomeCode?`.
+- `src/banks/types.ts` — `usesIncomeCode?`, `creditTypes?`.
+- `src/shared/types.ts` — `PreparedEntry.creditType`.
+- `src/banks/prepare.ts`, `src/banks/vtb/mapEntry.ts` — `creditType: ''`.
 - `src/banks/registry.ts` — регистрация `sberBank` в массиве `banks`.
-- `src/popup/components/EntryRow.tsx` — проп `showIncomeCode`.
-- `src/popup/App.tsx` — `showIncomeCode={bank.usesIncomeCode !== false}`.
+- `src/popup/components/EntryRow.tsx` — проп `showIncomeCode`, селектор «Вид зачисления».
+- `src/popup/App.tsx` — `showIncomeCode={bank.usesIncomeCode !== false}`, `creditTypes`, `onCreditTypeChange`.
+- `src/popup/usePopupRegistry.ts` — `changeCreditType`.
+- `src/options/components/BankSettingsCard.tsx` — ширина выпадающего списка по содержимому.
 - `README.md` — описание поддержки Сбербанка.
 
 ## Настройки Сбербанка
@@ -51,15 +57,41 @@ usesIncomeCode?: boolean
 | `branchCode` | Отделение банка | 4 | да | `''` |
 | `subBranchCode` | Филиал отделения банка | 4 | да | `''` |
 | `currencyCode` | Код валюты | 3 | да | `'810'` |
-| `creditType` | Вид зачислений | 2 | да | `'01'` |
+| `creditType` | Вид зачисления по умолчанию | select (перечень видов зачислений) | да | `'24'` |
 
 ## Functions
 
 - `buildFileName(ctx)` — `TTTTNNNz.xml`: `TTTT` = `branchCode`, `NNN` = `regNumber.padStart(3, '0')`.
 - `buildStartString(ctx)` — `<?xml ...?>`, `<СчетаПК ...attrs>`, `<ЗачислениеЗарплаты>`.
 - `buildEntryString(raw, prepared, ctx)` — `<Сотрудник Нпп="N">` с `Фамилия`, `Имя`, `Отчество` (при наличии), `ОтделениеБанка`, `ФилиалОтделенияБанка`, `ЛицевойСчет`, `Сумма`, `КодВалюты`.
-- `buildEndString(rows, ctx)` — закрытие секции, `<ВидЗачислений>`, `<КонтрольныеСуммы>` (количество и `СуммаИтого`).
-- `mapSberEntry(raw, bankName, stringNumber)` — `PreparedEntry` (accountType `Лицевой счет`, сумма нормализуется).
+- `buildEndString(rows, ctx)` — закрытие секции, `<ВидЗачислений>`, `<КонтрольныеСуммы>` (количество и `СуммаИтого`) для одной секции.
+- `buildSberRegistryFile(rows, ctx)` — полная сборка: записи группируются по коду вида зачисления (`prepared.creditType`), для каждой группы — своя секция `<ЗачислениеЗарплаты>` + `<ВидЗачислений>`; `<КонтрольныеСуммы>` считаются по всему реестру. Если код у всех записей один, XML совпадает с прежним.
+- `mapSberEntry(raw, bankName, stringNumber, bank)` — `PreparedEntry` (accountType `Лицевой счет`, сумма нормализуется, `creditType` берётся из настроек банка, по умолчанию `'24'`).
+
+## Виды зачислений
+
+Перечень допустимых видов зачислений Сбербанка (столбец «Разрешение проведения
+валютной операции по реестру» не используется):
+
+| код | наименование |
+|---|---|
+| 01 | Заработная плата |
+| 02 | Стипендия |
+| 07 | Прочие выплаты |
+| 16 | Аванс по заработной плате |
+| 17 | Командировочные |
+| 18 | Премия работникам |
+| 19 | Отпускные |
+| 22 | Алименты |
+| 23 | Гонорар |
+| 24 | Материальная помощь (по умолчанию) |
+| 25 | Компенсации |
+| 27 | Пособие по временной нетрудоспособности (больничные) |
+| 28 | Расчет при увольнении |
+
+В карточке записи выводится селектор «Вид зачисления» с пунктами
+`код - Наименование` (модуль банка объявляет список через `creditTypes`).
+Код по умолчанию задаётся на странице настроек в блоке Сбербанка.
 
 ## Dependencies
 
@@ -76,7 +108,8 @@ usesIncomeCode?: boolean
 1. Только режим «ЗачислениеЗарплаты».
 2. `NNN` в имени файла = общий «Номер реестра» (дополняется нулями до 3 цифр).
 3. `<КодВалюты>` включается в каждую запись (по умолчанию 810).
-4. Имя элемента — `<ВидЗачислений>`.
+4. Имя элемента — `<ВидЗачислений>`; значение берётся из выбранного кода записи,
+   при разных кодах записи группируются в отдельные секции `<ЗачислениеЗарплаты>`.
 5. `ДатаФормирования` и `ДатаРеестра` = дата реестра (`regDate`, `YYYY-MM-DD`).
 6. `<Отчество>` выводится только при заполнении; ФИО в исходном регистре.
 7. Подпись (ЭЦП) файла — вне рамок расширения.

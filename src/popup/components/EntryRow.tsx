@@ -1,3 +1,4 @@
+import type { BankSettingOption } from '@/banks/types'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   Select,
@@ -16,6 +17,8 @@ interface EntryRowProps {
   onCheckedChange: (checked: boolean) => void
   onIncomeCodeChange: (incomeCode: string) => void
   showIncomeCode: boolean
+  creditTypes?: BankSettingOption[]
+  onCreditTypeChange: (creditType: string) => void
 }
 
 export function EntryRow({
@@ -24,8 +27,15 @@ export function EntryRow({
   onCheckedChange,
   onIncomeCodeChange,
   showIncomeCode,
+  creditTypes,
+  onCreditTypeChange,
 }: EntryRowProps) {
   const { prepared } = row
+  const creditTypeOptions = creditTypes ?? []
+  const showCreditType = creditTypeOptions.length > 0
+  const selectedCreditType = creditTypeOptions.find(
+    (option) => option.value === prepared.creditType,
+  )
 
   return (
     <div
@@ -58,6 +68,38 @@ export function EntryRow({
         <div className="truncate text-[11px] text-muted-foreground">
           {prepared.accountType} {prepared.accountNumber}
         </div>
+
+        {showCreditType && (
+          <div className="flex items-center gap-2">
+            <span className="shrink-0 text-[11px] text-muted-foreground">Вид зачисления</span>
+            <Select
+              items={creditTypeOptions.map((option) => ({
+                value: option.value,
+                label: option.label,
+              }))}
+              value={prepared.creditType}
+              onValueChange={(value) => {
+                if (typeof value === 'string') onCreditTypeChange(value)
+              }}
+            >
+              <SelectTrigger
+                size="sm"
+                className="min-w-0 flex-1"
+                aria-label="Вид зачисления"
+                title={selectedCreditType?.label}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="min-w-[320px]">
+                {creditTypeOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value} title={option.label}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center gap-2">
           {showIncomeCode && (

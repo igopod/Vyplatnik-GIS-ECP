@@ -61,4 +61,9 @@ export interface BankModule {
   buildRegistryFile?(rows: RegistryRow[], ctx: BankContext): GeneratedRegistryFile
   /** Нужен ли реестру селектор «Код вида дохода» в списке записей (по умолчанию true). */
   usesIncomeCode?: boolean
+  /**
+   * Список видов зачислений для селектора «Вид зачисления» в карточке записи.
+   * Если не задан, поле в карточке не выводится.
+   */
+  creditTypes?: BankSettingOption[]
 }

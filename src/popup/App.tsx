@@ -28,6 +28,7 @@ export function App() {
     refreshBik,
     toggleSelected,
     changeIncomeCode,
+    changeCreditType,
     changeBank,
     download,
   } = usePopupRegistry()
@@ -157,6 +158,10 @@ export function App() {
                       changeIncomeCode(row.prepared.stringNumber, code)
                     }
                     showIncomeCode={bank.usesIncomeCode !== false}
+                    creditTypes={bank.creditTypes}
+                    onCreditTypeChange={(creditType) =>
+                      changeCreditType(row.prepared.stringNumber, creditType)
+                    }
                   />
                 ))}
               </div>

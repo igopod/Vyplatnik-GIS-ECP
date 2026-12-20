@@ -1,5 +1,6 @@
 import type { BankSettingField } from '@/banks/types'
 import type { BankSettings } from '@/shared/types'
+import { SBER_CREDIT_TYPES, SBER_DEFAULT_CREDIT_TYPE } from './creditTypes'
 
 /** Настройки банка Сбербанк (редактируются на странице options). */
 export const sberSettingsSchema: BankSettingField[] = [
@@ -89,14 +90,13 @@ export const sberSettingsSchema: BankSettingField[] = [
   },
   {
     key: 'creditType',
-    label: 'Вид зачислений',
-    type: 'text',
-    inputMode: 'numeric',
-    description: 'Код вида зачислений из перечня банка. По умолчанию «01».',
-    placeholder: '01',
-    maxLength: 2,
+    label: 'Вид зачисления по умолчанию',
+    type: 'select',
+    description:
+      'Код вида зачисления из перечня Сбербанка, который подставляется в карточки записей при загрузке реестра.',
+    options: SBER_CREDIT_TYPES,
     required: true,
-    defaultValue: '01',
+    defaultValue: SBER_DEFAULT_CREDIT_TYPE,
   },
 ]
 
@@ -109,5 +109,5 @@ export const sberDefaultSettings: BankSettings = {
   branchCode: '',
   subBranchCode: '',
   currencyCode: '810',
-  creditType: '01',
+  creditType: SBER_DEFAULT_CREDIT_TYPE,
 }

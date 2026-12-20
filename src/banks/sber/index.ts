@@ -1,7 +1,13 @@
 import type { BankModule } from '@/banks/types'
 import { sberDefaultSettings, sberSettingsSchema } from './settings'
+import { SBER_CREDIT_TYPES } from './creditTypes'
 import { buildFileName } from './filename'
-import { buildEndString, buildEntryString, buildStartString } from './format'
+import {
+  buildEndString,
+  buildEntryString,
+  buildSberRegistryFile,
+  buildStartString,
+} from './format'
 import { mapSberEntry } from './mapEntry'
 
 /** Модуль банка Сбербанк. */
@@ -15,6 +21,8 @@ export const sberBank: BankModule = {
   buildStartString,
   buildEntryString,
   buildEndString,
+  buildRegistryFile: buildSberRegistryFile,
   mapEntry: mapSberEntry,
   usesIncomeCode: false,
+  creditTypes: SBER_CREDIT_TYPES,
 }

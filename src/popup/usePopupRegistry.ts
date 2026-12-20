@@ -131,6 +131,16 @@ export function usePopupRegistry() {
     )
   }, [])
 
+  const changeCreditType = useCallback((stringNumber: number, creditType: string) => {
+    setRows((prev) =>
+      prev.map((row) =>
+        row.prepared.stringNumber === stringNumber
+          ? { ...row, prepared: { ...row.prepared, creditType } }
+          : row,
+      ),
+    )
+  }, [])
+
   const changeBank = useCallback(async (nextBankId: string) => {
     const module = getBankById(nextBankId)
     setBankId(module.id)
@@ -184,6 +194,7 @@ export function usePopupRegistry() {
     refreshBik,
     toggleSelected,
     changeIncomeCode,
+    changeCreditType,
     changeBank,
     download,
   }

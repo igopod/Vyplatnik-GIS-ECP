@@ -74,10 +74,14 @@ export function BankSettingsCard({ bank, settings, onChange }: BankSettingsCardP
                     if (typeof next === 'string') onChange(bank, field.key, next)
                   }}
                 >
-                  <SelectTrigger id={id} className="w-[240px]">
+                  <SelectTrigger
+                    id={id}
+                    className="w-[240px]"
+                    title={options.find((option) => option.value === value)?.label}
+                  >
                     <SelectValue placeholder={field.placeholder} />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="w-max min-w-(--anchor-width)">
                     {options.map((option) => (
                       <SelectItem key={option.value} value={option.value}>
                         {option.label}

@@ -26,6 +26,8 @@ export interface PreparedEntry {
   accountType: string
   accountNumber: string
   incomeCode: string
+  /** Код вида зачисления (используется банками, у которых задан список `creditTypes`). */
+  creditType: string
   summ: string
   eventType: string
 }
