@@ -27,6 +27,7 @@ interface BikState {
 }
 
 export function App() {
+  const appVersion = chrome.runtime.getManifest().version
   const [loading, setLoading] = useState(true)
   const [general, setGeneral] = useState<GeneralSettings>(EMPTY_GENERAL_SETTINGS)
   const [regDate, setRegDate] = useState('')
@@ -126,7 +127,7 @@ export function App() {
         <header className="space-y-1">
           <h1 className="font-heading text-lg font-semibold">Настройки</h1>
           <p className="text-xs text-muted-foreground">
-            Выплатник ГИС ЕЦП — изменения сохраняются автоматически.
+            Выплатник ГИС ЕЦП ({appVersion}) — изменения сохраняются автоматически.
           </p>
         </header>
 
